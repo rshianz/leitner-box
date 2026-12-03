@@ -88,6 +88,37 @@ function replaceCard(cards: readonly Flashcard[], updated: Flashcard): Flashcard
   return cards.map((card) => (card.id === updated.id ? updated : card));
 }
 
+/**
+ * Removes deleted cards from the stored last-session summary as well, so an
+ * exported file never contains answers for cards that no longer exist (which
+ * strict import validation would reject).
+ */
+function cleanLastSession(
+  session: StudySession | null,
+  removedIds: readonly string[],
+  now: number,
+): StudySession | null {
+  if (!session) {
+    return null;
+  }
+  const touched =
+    session.cardIds.some((id) => removedIds.includes(id)) ||
+    session.answers.some((answer) => removedIds.includes(answer.cardId));
+  if (!touched) {
+    return session;
+  }
+  const cleaned = removeCardsFromSession(session, removedIds, now);
+  if (cleaned.cardIds.length === 0) {
+    return null;
+  }
+  // Summary sessions use the same invariant as stored sessions: the position
+  // equals the number of recorded answers.
+  return {
+    ...cleaned,
+    currentIndex: Math.min(cleaned.answers.length, cleaned.cardIds.length),
+  };
+}
+
 function createInitialState(): AppState {
   if (typeof window === 'undefined') {
     return { ...emptyAppData(), notices: [] };
@@ -223,8 +254,13 @@ export function reducer(state: AppState, action: AppAction): AppState {
       const session = state.session
         ? removeCardsFromSession(state.session, [action.cardId], action.now)
         : null;
+      const lastSession = cleanLastSession(
+        state.lastSession,
+        [action.cardId],
+        action.now,
+      );
       return withNotice(
-        { ...state, cards, session },
+        { ...state, cards, session, lastSession },
         'success',
         'Flashcard deleted.',
       );
@@ -271,6 +307,11 @@ export function reducer(state: AppState, action: AppAction): AppState {
       const session = state.session
         ? removeCardsFromSession(state.session, result.removedIds, action.now)
         : null;
+      const lastSession = cleanLastSession(
+        state.lastSession,
+        result.removedIds,
+        action.now,
+      );
       const parts: string[] = [];
       if (result.addedCount > 0) {
         parts.push(`${result.addedCount} added`);
@@ -284,6 +325,7 @@ export function reducer(state: AppState, action: AppAction): AppState {
           ...state,
           cards: [...others, ...result.cards],
           session,
+          lastSession,
         },
         'success',
         `Cloze cards updated${detail}. Unchanged cards kept their schedule.`,
