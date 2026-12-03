@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Local environment configuration
+.env
+.env.*
+!.env.example
+
+# Machine / editor configuration
+.DS_Store
+.vscode/
+.idea/
+
+# Assignment material that must not be published
+MASTERPROMPT.md
+practice_original.md
+*.pdf
+# The submitted report is part of the deliverable
+!docs/report/report.pdf
+
+# Agent workspace metadata
+.freebuff/
