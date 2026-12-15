@@ -27,6 +27,3 @@ practice_original.md
 *.pdf
 # The submitted report is part of the deliverable
 !docs/report/report.pdf
-
-# Agent workspace metadata
-.freebuff/
