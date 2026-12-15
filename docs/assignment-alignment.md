@@ -1,6 +1,6 @@
 # Assignment ↔ PRD alignment
 
-This note records the comparison between the original assignment text (`practice_original.md` / the assignment PDF) and `PRD.md`, made before implementation. It does not change or replace either document.
+This note records the comparison between the original assignment text (`practice_original.md` / the assignment PDF) and `PRD.md`, made before implementation. `PRD.md` was later updated with the user's permission so the assignment requirements below are now part of the PRD.
 
 ## Summary
 
@@ -44,3 +44,16 @@ No requirement in the assignment contradicts `PRD.md`, and the PRD is a superset
 - The PRD’s “dashboard” (from the master prompt) is an addition; the assignment only requires the five sections. Keeping the dashboard is compatible and all of its numbers come from real data.
 - “Fast testing” minutes mode changes only the unit used for future scheduling, matching the PRD’s “preserve existing timestamps unless rescheduled” rule.
 - Undo/Redo history is intentionally not persisted, as required by both the assignment and the PRD.
+
+## PRD update after the assignment-first review
+
+With the user's explicit permission, `PRD.md` was updated (not replaced) so the assignment requirements that were missing or only implicit are now written in the PRD:
+
+1. **Study sessions page (§12):** the PRD now describes the required pages and the Study sessions page in detail (resume/end an unfinished session, deck list with total and due counts, normal/timed start, next review time when nothing is due). An overview Dashboard remains an allowed addition.
+2. **Persian report (§14):** the report must be no more than five pages and written in Persian. The report contents now also mention the main requests to the agent and the purpose of every added dependency.
+3. **Stricter type rule (§3):** application code must not use `any`, `@ts-ignore`, `@ts-expect-error` or type assertions (`as`).
+4. **Written test comparison (§11.2):** comparison ignores only leading and trailing whitespace; all other characters must match exactly.
+5. **JSON import confirmation (§9):** importing a valid file replaces existing data after confirmation, and cancelling leaves data unchanged.
+6. **UI states (§12):** empty, error and loading states are required; because the app is local and synchronous, a loading state is only needed when an operation can actually take time, and no fake spinner is added.
+
+The original assignment text still takes priority over the PRD where they differ.

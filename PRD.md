@@ -39,6 +39,7 @@ The application must allow users to:
 - TypeScript for data structures, business logic, and application code.
 - LocalStorage for persistence.
 - No backend or server-side database.
+- Strict TypeScript without `any`, `@ts-ignore`, `@ts-expect-error`, or type assertions (`as`) in application code.
 
 ### Recommended
 
@@ -402,7 +403,9 @@ An invalid import must not modify existing application data.
 
 Import must be atomic: either the complete validated import succeeds, or nothing changes.
 
-Provide clear feedback for success and failure.
+Importing a valid file replaces the current application data. If decks or flashcards already exist, ask for confirmation first; cancelling the confirmation must leave the existing data unchanged.
+
+Provide clear feedback for success and failure. (See also the assignment: a malformed JSON file or a file with an invalid structure must be rejected without changing existing data.)
 
 ## 10. Cloze Flashcards
 
@@ -484,6 +487,8 @@ Requirements:
    - The user's answer.
    - The correct answer.
 
+Comparison ignores only leading and trailing whitespace in the user's answer. Every other character must match the correct answer exactly.
+
 The written exam is an independent practice session.
 
 It must not change card box assignments or next review times.
@@ -494,12 +499,15 @@ The visual design is flexible, but the application must be responsive and usable
 
 ### Main Sections
 
-The application must provide navigation between:
+The application must provide these pages and navigation between them:
 
-- Decks.
-- Flashcards.
-- Study sessions.
-- Settings.
+- **Decks:** list all decks with total card count and due card count; create, rename and delete decks; open a deck's flashcards.
+- **Flashcards:** within a deck, create, view, edit and delete normal and cloze flashcards; start study sessions and written tests for the deck.
+- **All cards:** search and filter every flashcard in one place.
+- **Study sessions:** show the unfinished session (if any) with Resume and End actions, list decks with total and due counts, start normal or timed sessions, and show the next review time when no card is due. (Required by the assignment as a separate page.)
+- **Settings:** interval unit, timed-mode information, JSON export/import and clearing local data.
+
+An overview Dashboard page is allowed as an addition, but it does not replace any of the required pages.
 
 The user must be able to navigate between the relevant sections without losing persisted data or unfinished session progress.
 
@@ -511,9 +519,9 @@ The user must be able to navigate between the relevant sections without losing p
 - Keep the study screen focused on the flashcard.
 - Make important actions visually clear.
 - Use readable text and sufficient contrast.
-- Provide useful empty states.
+- Provide useful empty states, error states and loading states.
+- Because all data is local and operations are synchronous, a loading state is only needed when an operation can actually take noticeable time. Do not add a fake spinner.
 - Provide validation and error messages.
-- Provide loading feedback where appropriate.
 - Support desktop and mobile layouts.
 - Respect `prefers-reduced-motion`.
 
@@ -646,15 +654,16 @@ Commit messages must describe the actual work performed.
 
 ### PDF Report
 
-Prepare a PDF report of no more than five pages.
+Prepare a PDF report of no more than five pages, written in Persian.
 
 It must explain:
 
 1. The data structures and why they were selected.
 2. The separation of Leitner scheduling logic from the React UI.
 3. Important implementation decisions.
-4. The actual workflow of using the AI coding agent.
+4. The main requests made to the agent and the actual workflow of using the AI coding agent.
 5. Two or three real mistakes made by the agent and how they were corrected, if applicable.
+6. The purpose of every added dependency beyond the build and test toolchain.
 
 Do not invent mistakes or describe unperformed tests.
 
@@ -678,3 +687,5 @@ The project is complete only when:
 - The PDF report is prepared and within the page limit.
 
 Bonus features must be clearly distinguished from mandatory requirements.
+
+The original assignment text takes priority over this PRD. Where the assignment is stricter (for example writing the report in Persian or avoiding all type assertions), follow the assignment. This PRD was updated after the initial assignment comparison to record the Study sessions page, the Persian report, the written-test whitespace rule, import confirmation and the stricter type rules.
