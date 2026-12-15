@@ -1,5 +1,5 @@
 import type { AppData } from '../domain/models';
-import { parseAppData } from './validation';
+import { isRecord, parseAppData } from './validation';
 
 export const EXPORT_APP_NAME = 'leitner-box';
 export const EXPORT_VERSION = 1;
@@ -20,10 +20,6 @@ export function exportData(data: AppData, now: number): string {
     lastSession: data.lastSession,
   };
   return JSON.stringify(payload, null, 2);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { AppData } from '../domain/models';
-import { emptyAppData, parseAppData } from './validation';
+import { emptyAppData, isRecord, parseAppData } from './validation';
 
 export const STORAGE_KEY = 'leitner-box:data';
 export const BACKUP_KEY = 'leitner-box:corrupt-backup';
@@ -14,10 +14,6 @@ export interface KeyValueStorage {
 export interface LoadedData {
   data: AppData;
   warnings: string[];
-}
-
-function isStorageRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function loadData(storage: KeyValueStorage): LoadedData {
@@ -52,7 +48,7 @@ export function loadData(storage: KeyValueStorage): LoadedData {
     };
   }
 
-  if (!isStorageRecord(parsed)) {
+  if (!isRecord(parsed)) {
     return {
       data: emptyAppData(),
       warnings: ['Saved data had an unexpected shape. The app started with empty data.'],

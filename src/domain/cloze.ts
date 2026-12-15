@@ -30,18 +30,23 @@ function normalizedBlankText(text: string): string {
   return text.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
+type ClozeToken = string | ClozeBlank;
+
+type ClozeScan =
+  | { ok: true; blanks: ClozeBlank[]; tokens: ClozeToken[] }
+  | { ok: false; error: string };
+
 /**
- * Walks the source text and yields blanks with keys. The same scan is used for
- * parsing, rendering and reconciliation so that blank identity is consistent.
- * Returns `null` when the text is syntactically invalid.
+ * Single scanner used for parsing, rendering and reconciliation. It splits the
+ * text into literal strings and blanks with stable keys, so every caller sees
+ * the same blank identity and the same validation errors.
  */
-function scanBlanks(
-  text: string,
-  visit: (blank: ClozeBlank, start: number, end: number) => void,
-): { ok: true } | { ok: false; error: string } {
+function scanCloze(text: string): ClozeScan {
+  const blanks: ClozeBlank[] = [];
+  const tokens: ClozeToken[] = [];
   const seen = new Map<string, number>();
+  let cursor = 0;
   let index = 0;
-  let count = 0;
 
   while (index < text.length) {
     if (text.startsWith(OPEN, index)) {
@@ -60,9 +65,11 @@ function scanBlanks(
       const normalized = normalizedBlankText(visible);
       const occurrence = seen.get(normalized) ?? 0;
       seen.set(normalized, occurrence + 1);
-      visit({ key: `${normalized}#${occurrence}`, text: visible }, index, end + CLOSE.length);
-      count += 1;
-      index = end + CLOSE.length;
+      const blank: ClozeBlank = { key: `${normalized}#${occurrence}`, text: visible };
+      tokens.push(text.slice(cursor, index), blank);
+      blanks.push(blank);
+      cursor = end + CLOSE.length;
+      index = cursor;
       continue;
     }
     if (text.startsWith(CLOSE, index)) {
@@ -71,51 +78,26 @@ function scanBlanks(
     index += 1;
   }
 
-  if (count === 0) {
+  if (blanks.length === 0) {
     return { ok: false, error: 'Add at least one blank using the [[hidden text]] syntax.' };
   }
-  return { ok: true };
+  tokens.push(text.slice(cursor));
+  return { ok: true, blanks, tokens };
 }
 
 export function parseCloze(text: string): ClozeParseResult {
-  const blanks: ClozeBlank[] = [];
-  const result = scanBlanks(text, (blank) => {
-    blanks.push(blank);
-  });
-  if (!result.ok) {
-    return result;
-  }
-  return { ok: true, blanks };
+  const scan = scanCloze(text);
+  return scan.ok ? { ok: true, blanks: scan.blanks } : scan;
 }
 
 function replaceBlanks(text: string, replace: (blank: ClozeBlank) => string): string {
-  const result = scanBlanks(text, () => undefined);
-  if (!result.ok) {
+  const scan = scanCloze(text);
+  if (!scan.ok) {
     return text;
   }
-  const seen = new Map<string, number>();
-  let output = '';
-  let index = 0;
-
-  while (index < text.length) {
-    if (text.startsWith(OPEN, index)) {
-      const end = text.indexOf(CLOSE, index + OPEN.length);
-      if (end === -1) {
-        output += text.slice(index);
-        break;
-      }
-      const visible = text.slice(index + OPEN.length, end).trim();
-      const normalized = normalizedBlankText(visible);
-      const occurrence = seen.get(normalized) ?? 0;
-      seen.set(normalized, occurrence + 1);
-      output += replace({ key: `${normalized}#${occurrence}`, text: visible });
-      index = end + CLOSE.length;
-      continue;
-    }
-    output += text.charAt(index);
-    index += 1;
-  }
-  return output;
+  return scan.tokens
+    .map((token) => (typeof token === 'string' ? token : replace(token)))
+    .join('');
 }
 
 /** Question text where only the target blank is hidden. */
