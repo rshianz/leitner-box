@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { ConfirmDialog } from '../components/common/Modal';
 import { BOX_NUMBERS, TIMED_CARD_SECONDS } from '../domain/models';
+import { toAppData } from '../domain/models';
 import type { AppData } from '../domain/models';
 import { useApp } from '../state/store';
 import { exportData, importData } from '../storage/transfer';
@@ -15,14 +16,7 @@ export function SettingsPage() {
   const [confirmReset, setConfirmReset] = useState(false);
 
   const handleExport = () => {
-    const data: AppData = {
-      decks: state.decks,
-      cards: state.cards,
-      settings: state.settings,
-      session: state.session,
-      lastSession: state.lastSession,
-    };
-    const json = exportData(data, Date.now());
+    const json = exportData(toAppData(state), Date.now());
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
@@ -247,6 +241,8 @@ export function SettingsPage() {
           onCancel={() => setConfirmReset(false)}
           onConfirm={() => {
             dispatch({ type: 'reset-data' });
+            setImportError(null);
+            setImportSuccess(null);
             setConfirmReset(false);
           }}
         />

@@ -91,15 +91,11 @@ function AddCardDialog({ deckId, onClose }: { deckId: string; onClose: () => voi
 function AddClozeDialog({ deckId, onClose }: { deckId: string; onClose: () => void }) {
   const { dispatch } = useApp();
   const [text, setText] = useState('The capital of Iran is [[Tehran]].');
-  const [error, setError] = useState<string | null>(null);
-
-  const parsed = useMemo(() => (text.trim().length > 0 ? parseCloze(text) : null), [text]);
+  const parsed = useMemo(() => parseCloze(text), [text]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const result = parseCloze(text);
-    if (!result.ok) {
-      setError(result.error);
+    if (!parsed.ok) {
       return;
     }
     dispatch({ type: 'create-cloze', deckId, text, now: Date.now() });
@@ -114,14 +110,11 @@ function AddClozeDialog({ deckId, onClose }: { deckId: string; onClose: () => vo
           <textarea
             id="cloze-text"
             value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-              setError(null);
-            }}
+            onChange={(event) => setText(event.target.value)}
             rows={4}
             autoFocus
             aria-describedby="cloze-help"
-            aria-invalid={error !== null || (parsed !== null && !parsed.ok)}
+            aria-invalid={!parsed.ok}
           />
           <p className="field-hint" id="cloze-help">
             Wrap each hidden expression in double square brackets, for example{' '}
@@ -129,12 +122,7 @@ function AddClozeDialog({ deckId, onClose }: { deckId: string; onClose: () => vo
           </p>
         </div>
 
-        {parsed && !parsed.ok ? (
-          <p className="field-error" role="alert">
-            {parsed.error}
-          </p>
-        ) : null}
-        {parsed && parsed.ok ? (
+        {parsed.ok ? (
           <div className="cloze-preview">
             <p className="cloze-preview-title">
               {parsed.blanks.length} {parsed.blanks.length === 1 ? 'card' : 'cards'} will be created
@@ -148,13 +136,11 @@ function AddClozeDialog({ deckId, onClose }: { deckId: string; onClose: () => vo
             </ul>
             <p className="muted">Full sentence: {renderClozeFullText(text)}</p>
           </div>
-        ) : null}
-
-        {error ? (
+        ) : (
           <p className="field-error" role="alert">
-            {error}
+            {parsed.error}
           </p>
-        ) : null}
+        )}
 
         <div className="form-actions">
           <button type="button" className="button button-ghost" onClick={onClose}>
@@ -256,13 +242,11 @@ function EditClozeDialog({
 }) {
   const { dispatch } = useApp();
   const [text, setText] = useState(initialText);
-  const [error, setError] = useState<string | null>(null);
   const parsed = useMemo(() => parseCloze(text), [text]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!parsed.ok) {
-      setError(parsed.error);
       return;
     }
     dispatch({ type: 'update-cloze', groupId, text, now: Date.now() });
@@ -277,10 +261,7 @@ function EditClozeDialog({
           <textarea
             id="edit-cloze-text"
             value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-              setError(null);
-            }}
+            onChange={(event) => setText(event.target.value)}
             rows={5}
             autoFocus
           />
@@ -289,11 +270,7 @@ function EditClozeDialog({
             blanks are deleted.
           </p>
         </div>
-        {!parsed.ok ? (
-          <p className="field-error" role="alert">
-            {parsed.error}
-          </p>
-        ) : (
+        {parsed.ok ? (
           <div className="cloze-preview">
             <p className="cloze-preview-title">{parsed.blanks.length} blanks detected</p>
             <ul>
@@ -302,12 +279,11 @@ function EditClozeDialog({
               ))}
             </ul>
           </div>
-        )}
-        {error ? (
+        ) : (
           <p className="field-error" role="alert">
-            {error}
+            {parsed.error}
           </p>
-        ) : null}
+        )}
         <div className="form-actions">
           <button type="button" className="button button-ghost" onClick={onClose}>
             Cancel
@@ -357,6 +333,10 @@ export function DeckDetailPage() {
 
   const startStudy = (mode: SessionMode) => {
     dispatch({ type: 'start-session', deckId, mode, now: Date.now() });
+    // The reducer explains why nothing started; stay on this page in that case.
+    if (dueCount === 0 || state.session) {
+      return;
+    }
     navigate('/study/current');
   };
 

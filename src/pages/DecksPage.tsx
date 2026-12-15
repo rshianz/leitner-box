@@ -66,7 +66,7 @@ function RenameDeckDialog({ deck, onClose }: { deck: Deck; onClose: () => void }
 }
 
 export function DecksPage() {
-  const { dispatch } = useApp();
+  const { state, dispatch } = useApp();
   const navigate = useNavigate();
   const decks = useDecksWithCounts();
   const [name, setName] = useState('');
@@ -86,8 +86,12 @@ export function DecksPage() {
     setError(null);
   };
 
-  const startStudy = (deckId: string, mode: SessionMode) => {
+  const startStudy = (deckId: string, mode: SessionMode, due: number) => {
     dispatch({ type: 'start-session', deckId, mode, now: Date.now() });
+    // The reducer explains why nothing started; stay on this page in that case.
+    if (due === 0 || state.session) {
+      return;
+    }
     navigate('/study/current');
   };
 
@@ -163,14 +167,14 @@ export function DecksPage() {
                 <button
                   type="button"
                   className="button button-small button-primary"
-                  onClick={() => startStudy(deck.id, 'normal')}
+                  onClick={() => startStudy(deck.id, 'normal', due)}
                 >
                   Study
                 </button>
                 <button
                   type="button"
                   className="button button-small button-secondary"
-                  onClick={() => startStudy(deck.id, 'timed')}
+                  onClick={() => startStudy(deck.id, 'timed', due)}
                   title="15 seconds per card"
                 >
                   Timed
