@@ -88,6 +88,17 @@ export interface AppData {
   lastSession: StudySession | null;
 }
 
+/** Picks exactly the persisted fields, dropping UI-only state such as notices. */
+export function toAppData(source: AppData): AppData {
+  return {
+    decks: source.decks,
+    cards: source.cards,
+    settings: source.settings,
+    session: source.session,
+    lastSession: source.lastSession,
+  };
+}
+
 export interface SessionSummary {
   totalCards: number;
   answered: number;

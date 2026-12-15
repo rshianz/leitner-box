@@ -131,8 +131,8 @@ export function sessionSummary(session: StudySession, now: number): SessionSumma
 
 /**
  * Safely removes deleted cards from a session. Answers for the removed cards
- * are dropped as well, so the session progress stays consistent, and the
- * current position is adjusted to the next surviving card.
+ * are dropped as well. Recorded answers always form a prefix of `cardIds`, so
+ * the current position is simply the number of remaining answers.
  */
 export function removeCardsFromSession(
   session: StudySession,
@@ -140,13 +140,9 @@ export function removeCardsFromSession(
   now: number,
 ): StudySession {
   const removed = new Set(removedCardIds);
-  const currentId = currentCardId(session);
-  const removedBeforeCurrent = session.cardIds
-    .slice(0, session.currentIndex + 1)
-    .filter((id) => removed.has(id)).length;
-
   const cardIds = session.cardIds.filter((id) => !removed.has(id));
   const answers = session.answers.filter((answer) => !removed.has(answer.cardId));
+  const currentIndex = Math.min(answers.length, cardIds.length);
 
   if (cardIds.length === 0) {
     return {
@@ -159,14 +155,13 @@ export function removeCardsFromSession(
     };
   }
 
-  const indexed = currentId === null ? -1 : cardIds.indexOf(currentId);
-  const nextIndex = indexed >= 0 ? indexed : session.currentIndex - removedBeforeCurrent;
-  const clamped = Math.min(Math.max(nextIndex, 0), cardIds.length - 1);
-
+  const completedNow = session.status === 'active' && currentIndex >= cardIds.length;
   return {
     ...session,
     cardIds,
     answers,
-    currentIndex: clamped,
+    currentIndex,
+    status: completedNow ? 'completed' : session.status,
+    endedAt: completedNow ? now : session.endedAt,
   };
 }

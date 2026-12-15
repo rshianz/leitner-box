@@ -103,6 +103,48 @@ describe('deleting a flashcard', () => {
   });
 });
 
+describe('deleting the current card of an active session', () => {
+  it('continues at the next card and still exports a valid file', () => {
+    const answered: StudySession = {
+      id: 'session-1',
+      deckId: 'deck-1',
+      mode: 'normal',
+      status: 'active',
+      cardIds: ['a', 'b', 'c'],
+      currentIndex: 1,
+      answers: [
+        {
+          cardId: 'a',
+          knewIt: true,
+          timedOut: false,
+          answeredAt: NOW,
+          boxBefore: 1,
+          boxAfter: 2,
+          nextReviewBefore: NOW,
+          nextReviewAfter: NOW + 2 * 86_400_000,
+        },
+      ],
+      startedAt: NOW,
+      endedAt: null,
+    };
+    const state: AppState = {
+      ...makeState(),
+      cards: [makeCard('a'), makeCard('b'), makeCard('c')],
+      session: answered,
+      lastSession: null,
+    };
+
+    const next = reducer(state, { type: 'delete-card', cardId: 'b', now: NOW + 2000 });
+    expect(next.session?.cardIds).toEqual(['a', 'c']);
+    expect(next.session?.currentIndex).toBe(1);
+    expect(next.session?.cardIds[next.session.currentIndex]).toBe('c');
+    expect(next.session?.status).toBe('active');
+
+    const imported = importData(exportData(toAppData(next), NOW + 3000));
+    expect(imported.ok).toBe(true);
+  });
+});
+
 describe('deck deletion', () => {
   it('removes the deck cards and its sessions', () => {
     const state = makeState();

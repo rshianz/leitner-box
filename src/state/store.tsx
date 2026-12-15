@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 import type { Dispatch, ReactNode } from 'react';
+import { toAppData } from '../domain/models';
 import type {
   AppData,
   Flashcard,
@@ -108,15 +109,7 @@ function cleanLastSession(
     return session;
   }
   const cleaned = removeCardsFromSession(session, removedIds, now);
-  if (cleaned.cardIds.length === 0) {
-    return null;
-  }
-  // Summary sessions use the same invariant as stored sessions: the position
-  // equals the number of recorded answers.
-  return {
-    ...cleaned,
-    currentIndex: Math.min(cleaned.answers.length, cleaned.cardIds.length),
-  };
+  return cleaned.cardIds.length === 0 ? null : cleaned;
 }
 
 function createInitialState(): AppState {
@@ -475,13 +468,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const now = Math.max(tick, Date.now());
 
   useEffect(() => {
-    const result = saveData(window.localStorage, {
-      decks: state.decks,
-      cards: state.cards,
-      settings: state.settings,
-      session: state.session,
-      lastSession: state.lastSession,
-    });
+    const result = saveData(window.localStorage, toAppData(state));
     if (!result.ok) {
       dispatch({ type: 'notice', tone: 'error', message: result.error });
     }

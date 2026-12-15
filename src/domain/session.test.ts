@@ -184,7 +184,7 @@ describe('recording answers', () => {
 });
 
 describe('removing deleted cards from a session', () => {
-  it('drops the card and keeps the current position valid', () => {
+  function sessionWithFirstAnswered() {
     const cards = [makeCard('a'), makeCard('b'), makeCard('c')];
     const session = createSession({
       id: 's1',
@@ -193,12 +193,43 @@ describe('removing deleted cards from a session', () => {
       mode: 'normal',
       now: NOW,
     });
-    if (!session) {
-      return;
+    const first = cards[0];
+    if (!session || !first) {
+      throw new Error('Session was not created');
     }
-    const currentB = { ...session, currentIndex: 1 };
-    const updated = removeCardsFromSession(currentB, ['a'], NOW);
+    const answered = recordAnswer({ session, card: first, knewIt: true, now: NOW, settings });
+    if (!answered) {
+      throw new Error('The answer was not recorded');
+    }
+    return answered.session;
+  }
+
+  it('moves to the next card when the current card is deleted', () => {
+    const answered = sessionWithFirstAnswered();
+    expect(currentCardId(answered)).toBe('b');
+
+    const updated = removeCardsFromSession(answered, ['b'], NOW);
+    expect(updated.cardIds).toEqual(['a', 'c']);
+    expect(updated.answers.map((answer) => answer.cardId)).toEqual(['a']);
+    expect(updated.currentIndex).toBe(1);
+    expect(currentCardId(updated)).toBe('c');
+    expect(updated.status).toBe('active');
+  });
+
+  it('drops an answered card and keeps the same current card', () => {
+    const answered = sessionWithFirstAnswered();
+    const updated = removeCardsFromSession(answered, ['a'], NOW);
     expect(updated.cardIds).toEqual(['b', 'c']);
+    expect(updated.answers).toEqual([]);
+    expect(updated.currentIndex).toBe(0);
+    expect(currentCardId(updated)).toBe('b');
+  });
+
+  it('keeps a future card deletion from moving the current position', () => {
+    const answered = sessionWithFirstAnswered();
+    const updated = removeCardsFromSession(answered, ['c'], NOW);
+    expect(updated.cardIds).toEqual(['a', 'b']);
+    expect(updated.currentIndex).toBe(1);
     expect(currentCardId(updated)).toBe('b');
   });
 
